@@ -1,6 +1,6 @@
 ---
 name: jd-drama
-description: Install and use the public beta jd-drama CLI to operate JianDan short-drama projects, scripts, uploaded imports, assets, storyboards, videos, brands, material libraries, and task diagnostics from Codex, Code, OpenClaw, or other agents.
+description: Install and use jd-drama for JianDan short-drama projects, scripts, assets, storyboards, videos, brands and materials; discover supported persona, model, credit and task operations from the installed CLI before use.
 metadata:
   openclaw:
     requires:
@@ -13,7 +13,7 @@ metadata:
 ## Install And Start
 
 1. Check `command -v jd-drama` and `jd-drama --version`.
-2. If missing or older than `1.0.0-beta.9`, install or update with `npm install -g @flyengine/jd-drama-cli@beta`.
+2. If missing or older than `1.0.0-beta.10`, install or update with `npm install -g @flyengine/jd-drama-cli@beta`.
 3. Run `jd-drama --json doctor`. The public beta defaults to `https://jiandan.flyengine.cn/api`, the JianDan production environment.
 4. Run `jd-drama auth login` only when `auth.browserAuthorization.needsLogin` is true, and let the user approve it in the JianDan browser page. On older CLIs without this field, check `auth status`: log in when `authMode` is `none` or the server explicitly rejects the refresh authorization. `authorized: false` alone can mean the agent cannot read the macOS Keychain, not that a new login is needed. Callers that have no TTY and cannot wait for browser approval may use `jd-drama auth login --no-wait`: it saves the pending request before printing the verification URL and exits immediately; after browser approval, call `jd-drama --json auth status` or `jd-drama --json release-check` to complete the exchange. When `pendingAuthorization` is true, respect `retryAfterSeconds` and do not start another login.
 5. Run `jd-drama --json release-check` before live work and proceed only when `data.ok` is true.
@@ -123,6 +123,58 @@ Storyboard generation defaults to Seedance 2.0 and always sends the required mod
 `unlock-video-model` records that the user has confirmed switching one episode away from the Seedance 2.5 recommendation. It does not enable model access or spend generation quota.
 
 Segment optimization returns a candidate but does not save it. Review the candidate, then preview and confirm `storyboard update-segment` separately.
+
+## Creation Extensions (1.0.0-beta.10)
+
+These additions require the matching CLI/MCP and backend upgrade; a 404 means the server has not deployed them yet. Check `jd-drama --help` or `jd_drama_capabilities` before use. Do not replace a missing operation with raw API calls. Models enabled for general image/video creation may not be enabled for short-drama production; follow server validation.
+
+Default login retains the existing six drama/brand/material permissions. New operations require optional `persona:read`, `persona:write`, `persona:verify`, `model:read`, `task:read`, `task:cancel`, or `credit:read`. On a missing-scope response, explain the permission and ask before requesting another browser approval. Never log out first. `auth login --scopes all` requests all supported permissions; a comma-separated `--scopes` list replaces the request, so include existing permissions the workflow still needs. MCP `jd_drama_auth_login` accepts `scopes: "all"` or an explicit array. Do not request all permissions automatically.
+
+```bash
+jd-drama --json models list --type image
+jd-drama --json models get <modelCode> --type video
+jd-drama --json credits balance
+jd-drama --json credits summary --anchor-type drama_project --anchor-id <projectId>
+jd-drama --json personas quota
+jd-drama --json personas list --kind virtual --usable
+jd-drama --json personas get <localUuid>
+jd-drama --json personas upload --file ./portrait.png --kind virtual --name "角色人像" --dry-run
+jd-drama --json personas wait <localUuid> --timeout 60 --dry-run
+jd-drama --json assets bind-persona <projectId> --appearance-id <appearanceId> --persona-id <localUuid> --dry-run
+jd-drama --json assets update-appearance <projectId> --appearance-id <appearanceId> --voice-description "成年女性，沉稳自然" --reference-image-urls '["https://example.test/reference.png"]' --dry-run
+jd-drama --json assets regenerate-appearance <projectId> --appearance-id <appearanceId> --model-code <imageModelCode> --dry-run
+```
+
+- A persona is a portrait-library resource, not a new drama role. Bind only to an existing system-parsed appearance. `id` is the local UUID for management; `volcAssetId` is the provider ID used in `asset://...`. Never interchange them. Binding checks ownership and usability, including review, expiry, frozen grants and deleted provider copies. MCP execution rechecks the exact reference approved in preview.
+- Uploads and renewals consume persona slots; `personas access` only means a grant existed, not that quota remains. `personas quota` is the current quota snapshot. Renewing changes the provider ID and does not rewrite old project references. Delete removes the provider copy, not the server's original image. Explain these effects before approval.
+- For a real portrait, first read `personas real-status`. If verification is needed, preview and confirm `personas real-authorize`, show the returned URL/QR, and let the person complete verification. Use `real-poll` or bounded `real-wait` to continue, then upload with `--kind real`. Never impersonate the person, fabricate a verification result, or keep creating sessions while one is pending.
+- Review refresh and verification polling use POST, so `personas refresh/wait/real-poll/real-wait` require normal preview and approval. Uploading a portrait does not mean its review passed. Check the latest status before binding. Persona list filters apply to at most 500 server-returned records; `truncated: true` means incomplete results.
+- Existing asset edits support voice source/description/reference audio, up to nine reference images, and clearing fields with `""` or reference arrays with `[]`. Each `assets regenerate-*` accepts optional `--model-code`; regeneration may charge credits. Editing a description alone does not regenerate an image or video.
+- `tasks list/get/wait/cancel` use general image/video task IDs, not short-drama task IDs. For short-drama progress, continue using the asset/storyboard/video commands. `wait` is bounded (default 60 seconds, max 600); `done` means a terminal state, not successful generation. Inspect `latest.status`/`standardStatus`; `timedOut` is not a provider failure. Never automatically resubmit on timeout, unknown status or cancel request. Cancellation and refund outcomes are determined by the server.
+- Model configuration prices are not a final video quote. The existing asset/image estimate commands do not estimate every video model. Full video preflight/quoting, templates, publishing, pre-publication checks and performance reporting are not added in this batch.
+
+## Video Remake, Adaptation And Episode Cuts (1.0.0-beta.10)
+
+These use the existing drama permissions. Check `jd-drama --help` or `jd_drama_capabilities` first; a 404 means the server has not deployed them yet.
+
+```bash
+jd-drama --json remake capabilities
+jd-drama --json remake upload --file ./reference.mp4 --dry-run
+jd-drama --json remake get <taskId>
+jd-drama --json remake analyze <taskId> --copyright-confirmed --max-credits <cap> --dry-run
+jd-drama --json remake wait <taskId> --timeout 300
+jd-drama --json remake-adapt chat <projectId> --message "把产品换成我们的保温杯" --dry-run
+jd-drama --json remake-adapt quote <projectId> --model-code <videoModel> --resolution 720p
+jd-drama --json remake-adapt execute <projectId> --plan-id <planId> --model-code <videoModel> --resolution 720p --dry-run
+jd-drama --json remake-adapt versions <projectId>
+jd-drama --json cuts list <projectId> --episode-id <episodeId>
+jd-drama --json cuts upload <projectId> --episode-id <episodeId> --file ./final.mp4 --editor-note "调色终版" --dry-run
+```
+
+- Upload accepts mp4/mov up to 40MB and 180 seconds and only returns a quote. Analysis is paid: show `quote.estimatedCredits` (and `typicalCredits` when present), and let the user choose the credit cap and personally confirm they may use and adapt the video. Never pass `--copyright-confirmed` or raise the cap without that confirmation. The server rejects the call if the current quote exceeds the cap.
+- After a successful parse the server creates the project, episodes, original-clip assets and storyboard segments by itself. `remake wait` returns when `remake.step` is `ready` (read `projectId`) or `failed`; then offer `remake retry`, which resumes from the failed step without paying for analysis again. Only one video can be parsed at a time. `remake delete` works only for unparsed or failed tasks.
+- `remake-adapt chat` proposes a plan and never changes the project; it may consume credits. Before `execute`, show the plan summary, script/asset/segment changes, `estimate` and the `quote` unit prices. Execution snapshots a version, rewrites the project, then generates images and changed segment videos. Assets whose `imageSource` is `upload` need an `imageUrl` you already uploaded; `brand` needs a `brandProductId`. Re-executing the same plan returns the same version. Use `versions` for pipeline progress, `resume` after a pipeline failure, and `switch-version` to go back to the original or an earlier adaptation.
+- `cuts upload` (mp4/mov up to 500MB, 15 minutes) makes the offline edit the published version of that episode immediately. Archiving the current cut makes the newest active cut current. Confirm before both.
 
 ## Boundaries
 

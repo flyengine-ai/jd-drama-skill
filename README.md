@@ -6,9 +6,9 @@ Official Agent Skill for the JianDan AI marketing short-drama platform. It teach
 
 ## Status
 
-- Skill version: `1.0.0-beta.9`
-- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.9` or later
-- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.6` (optional)
+- Skill version: `1.0.0-beta.10`
+- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.10` or later
+- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.7` (optional)
 - Service: [jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - Stage: public beta
 
@@ -23,6 +23,8 @@ The public beta connects to production user data and real quotas. All write oper
 - Generate, inspect, optimize, and update storyboard segments, including Seedance 2.5 configuration.
 - Generate and inspect video tasks; attach a local video to a storyboard segment.
 - Diagnose failed tasks and produce recovery plans.
+- Manage portraits (personas), discover models, read credits and general image/video tasks with optional permissions.
+- Remake a reference video into an editable project, adapt it with the adaptation assistant, switch versions, and upload offline episode cuts.
 
 ## Install
 
@@ -72,7 +74,7 @@ jd-drama --json auth status
 jd-drama --json release-check
 ```
 
-The CLI saves the pending request before showing the verification URL. Status, doctor, and release checks can finish that request after browser approval. While `pendingAuthorization` is true, wait for `retryAfterSeconds` instead of starting another login. Pending requests and saved credentials are isolated by config path and API environment, and concurrent status calls share the credential lock. MCP `0.1.0-beta.6` starts this non-blocking flow automatically through `jd_drama_auth_login`; call `jd_drama_status` after browser approval.
+The CLI saves the pending request before showing the verification URL. Status, doctor, and release checks can finish that request after browser approval. While `pendingAuthorization` is true, wait for `retryAfterSeconds` instead of starting another login. Pending requests and saved credentials are isolated by config path and API environment, and concurrent status calls share the credential lock. MCP `0.1.0-beta.6` and later start this non-blocking flow automatically through `jd_drama_auth_login`; call `jd_drama_status` after browser approval.
 
 Local agents normally share one browser authorization. Check `jd-drama --json doctor` and authorize only when `auth.browserAuthorization.needsLogin` is true. Do not log out and log in as an automatic repair: logout revokes the shared session for all tools. Resolve filesystem, Keychain, or network diagnostics before retrying. Missing brand/material scopes require one new browser approval, without a preceding logout.
 
@@ -107,6 +109,10 @@ Use `--aspect-ratio-code` in CLI commands, or `aspectRatioCode` in MCP parameter
 - Other formats: select an enabled `aspectRatio[].code` returned by `ai-script start-parse` or `imports start-parse`; do not invent codes or use `ratioLabel`.
 
 CLI `1.0.0-beta.9` also normalizes the known labels `9:16` and `16:9` to these codes. Explicit codes are preferred and work with older clients. Inspect the final create-project body in the dry-run; a local preview does not verify server-side availability.
+
+### Video Remake And Episode Cuts
+
+CLI `1.0.0-beta.10` adds `remake`, `remake-adapt` and `cuts`. Parsing a remake video and executing an adaptation charge credits: the agent must show the quote and get the user's copyright confirmation and credit cap first. Uploading an offline cut makes it the episode's published version immediately. These commands need the matching backend deployment; a 404 means the server does not offer them yet.
 
 ## Safety
 

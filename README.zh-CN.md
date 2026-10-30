@@ -4,9 +4,9 @@
 
 ## 当前状态
 
-- Skill 版本：`1.0.0-beta.9`
-- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.9`
-- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.6`（可选）
+- Skill 版本：`1.0.0-beta.10`
+- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.10`
+- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.7`（可选）
 - 服务地址：[jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - 发布阶段：公开测试
 
@@ -21,6 +21,8 @@
 - 生成、查询、优化和修改分镜，支持 Seedance 2.5 拆分配置。
 - 生成视频、检查任务进度，并将本地视频关联到分镜。
 - 诊断失败任务并生成恢复建议。
+- 按需授权后管理人像、查询模型能力、积分和通用图片/视频任务。
+- 复刻参考视频生成可编辑项目，用改编助手改编并切换版本，上传线下剪辑版。
 
 ## 安装 CLI
 
@@ -82,7 +84,7 @@ jd-drama --json auth status
 jd-drama --json release-check
 ```
 
-CLI 会先保存待完成的授权请求，再输出独立一行的授权链接并退出。用户批准后，状态检查、诊断或发布检查会完成登录。`pendingAuthorization` 为 true 时，按 `retryAfterSeconds` 等待，不要反复发起登录。待完成的授权与已保存凭据按配置文件及 API 环境隔离，并发状态检查共用凭据锁。MCP `0.1.0-beta.6` 的 `jd_drama_auth_login` 自动使用此流程，网页批准后调用 `jd_drama_status` 即可完成登录。
+CLI 会先保存待完成的授权请求，再输出独立一行的授权链接并退出。用户批准后，状态检查、诊断或发布检查会完成登录。`pendingAuthorization` 为 true 时，按 `retryAfterSeconds` 等待，不要反复发起登录。待完成的授权与已保存凭据按配置文件及 API 环境隔离，并发状态检查共用凭据锁。MCP `0.1.0-beta.6` 及以上版本的 `jd_drama_auth_login` 自动使用此流程，网页批准后调用 `jd_drama_status` 即可完成登录。
 
 本机多个智能体通常共用一次网页授权。先检查 `jd-drama --json doctor`，仅在 `auth.browserAuthorization.needsLogin` 为 true 时登录。不要自动退出再登录：退出会撤销所有工具共用的授权。文件、钥匙串权限或网络异常应先按诊断处理后重试。缺少品牌与素材库权限时只需重新完成一次网页批准，无需先退出。
 
@@ -116,6 +118,10 @@ CLI 使用 `--aspect-ratio-code`，MCP 使用 `aspectRatioCode` 参数：
 - 其他画幅：从 `ai-script start-parse` 或 `imports start-parse` 返回的 `aspectRatio[].code` 中选择已启用项，不要自行拼接编码或传入 `ratioLabel`。
 
 CLI `1.0.0-beta.9` 也会将已知标签 `9:16`、`16:9` 自动转换为上述编码。建议直接使用编码，兼容旧版客户端。预览时检查最终创建项目的请求内容；本地预览不会校验服务端是否已启用该画幅。
+
+### 视频复刻与成片版本
+
+CLI `1.0.0-beta.10` 新增 `remake`、`remake-adapt`、`cuts` 命令。解析复刻视频、执行改编方案会扣积分：Agent 必须先展示报价，并由用户确认版权和费用上限。上传线下剪辑版后会立即成为本集的发布版本。这些命令需要后端同步部署；返回 404 表示服务端暂未提供。
 
 ## 安全边界
 

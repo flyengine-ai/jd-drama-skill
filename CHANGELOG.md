@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-beta.10 - 2026-10-30
+
+- Require JianDan CLI `1.0.0-beta.10`; pair with MCP `0.1.0-beta.7`.
+- Synchronize `SKILL.md` with the CLI-bundled Skill.
+- Add optional-permission workflows for personas, model discovery, credits and general image/video tasks.
+- Add video remake: upload for a quote, user-confirmed copyright and credit cap before paid parsing, automatic project creation and retry.
+- Add the remake adaptation assistant: plan-only chat, quoted execution, pipeline resume, version switching and per-segment original references.
+- Add episode cut versions: list, upload an offline edit as the published version, archive or restore.
+- New commands need the matching backend deployment; a 404 means the server does not offer them yet.
+
 ## 1.0.0-beta.9 - 2026-09-23
 
 - Require JianDan CLI `1.0.0-beta.9`; pair with MCP `0.1.0-beta.6`.
