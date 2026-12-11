@@ -4,15 +4,17 @@
 
 ## 当前状态
 
-- Skill 版本：`1.0.0-beta.10`
-- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.10`
-- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.7`（可选）
+- Skill 版本：`1.0.0-beta.11`
+- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.11`
+- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.8`（可选）
 - 服务地址：[jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - 发布阶段：公开测试
 
 公测版连接正式环境，会读取真实项目并使用真实创点。所有写操作都应先用 `--dry-run` 预览，再由用户明确同意后使用 `--confirm`。
 
 ## 支持能力
+
+- 按集找回改编对话，使用同一剧集和会话续聊。改编删除必须明确范围：`record` 只移除历史，`source` 同时删除原片。
 
 - 查询短剧项目、品牌和素材库。
 - 根据创意或上传剧本创建短剧项目。

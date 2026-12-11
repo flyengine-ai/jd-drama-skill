@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.11
+
+- Require CLI 1.0.0-beta.11; pair with MCP 0.1.0-beta.8.
+- Add explicit deletion scope and episode-scoped conversation discovery and continuation.
+- Include draft promotion, audio replacement, persona library, adaptation checks and own subscription entitlements.
+
 ## 1.0.0-beta.10 - 2026-10-30
 
 - Require JianDan CLI `1.0.0-beta.10`; pair with MCP `0.1.0-beta.7`.

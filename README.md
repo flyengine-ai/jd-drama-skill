@@ -6,15 +6,17 @@ Official Agent Skill for the JianDan AI marketing short-drama platform. It teach
 
 ## Status
 
-- Skill version: `1.0.0-beta.10`
-- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.10` or later
-- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.7` (optional)
+- Skill version: `1.0.0-beta.11`
+- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.11` or later
+- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.8` (optional)
 - Service: [jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - Stage: public beta
 
 The public beta connects to production user data and real quotas. All write operations must be previewed with `--dry-run` and explicitly approved with `--confirm`.
 
 ## Capabilities
+
+- Recover an episode conversation with `remake-adapt sessions/session`; continue with the same episode and session IDs. Preview deletion with explicit `record` (keep original) or `source` (delete original too).
 
 - Discover and inspect short-drama projects, brands, and material libraries.
 - Create projects from an AI idea or an uploaded script.
