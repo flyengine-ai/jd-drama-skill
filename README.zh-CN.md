@@ -4,9 +4,9 @@
 
 ## 当前状态
 
-- Skill 版本：`1.0.0-beta.11`
-- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.11`
-- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.8`（可选）
+- Skill 版本：`1.0.0-beta.12`
+- CLI 最低版本：`@flyengine/jd-drama-cli@1.0.0-beta.12`
+- 配套 MCP：`@flyengine/jd-drama-mcp@0.1.0-beta.9`（可选）
 - 服务地址：[jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - 发布阶段：公开测试
 
@@ -14,6 +14,9 @@
 
 ## 支持能力
 
+- 绑定角色音色、上传分镜参考音频并按镜头引用、重命名改编版本。上传参考音频需安装 FFmpeg 的 `ffprobe`。
+- 查询创作账号，选择指定版本的成片发布到一个或多个平台，跟踪状态和播放数据。设置剧集发布版本不会对外发视频。
+- 查询需 `publish:read`，发视频另需 `publish:write`。先逐一核对账号、内容和时间，经本人同意后按预览指纹提交。定时发布取决于服务端和渠道支持，不会自动改成立即发布。
 - 按集找回改编对话，使用同一剧集和会话续聊。改编删除必须明确范围：`record` 只移除历史，`source` 同时删除原片。
 
 - 查询短剧项目、品牌和素材库。

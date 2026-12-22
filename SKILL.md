@@ -1,6 +1,6 @@
 ---
 name: jd-drama
-description: Install and use jd-drama for JianDan short-drama projects, scripts, assets, storyboards, videos, brands and materials; discover supported persona, model, credit and task operations from the installed CLI before use.
+description: Install and use jd-drama for JianDan short-drama projects, scripts, assets, storyboards, videos, brands and materials. Use for 剪单角色音色绑定、用录音音色按分镜台词说话、分镜资产库音频上传和生成视频时引用参考音频、视频发布、多平台定时发布、创作账号和播放数据查询. Check the installed CLI for supported commands.
 metadata:
   openclaw:
     requires:
@@ -13,7 +13,7 @@ metadata:
 ## Install And Start
 
 1. Check `command -v jd-drama` and `jd-drama --version`.
-2. This Skill requires CLI `1.0.0-beta.11` or newer. Install or update with `npm install -g @flyengine/jd-drama-cli@beta` and verify the version before proceeding.
+2. This Skill requires CLI `1.0.0-beta.12` or newer. Only if missing or older, install with `npm install -g @flyengine/jd-drama-cli@beta` and verify the version.
 3. Run `jd-drama --json doctor`. The public beta defaults to `https://jiandan.flyengine.cn/api`, the JianDan production environment.
 4. Run `jd-drama auth login` only when `auth.browserAuthorization.needsLogin` is true, and let the user approve it in the JianDan browser page. On older CLIs without this field, check `auth status`: log in when `authMode` is `none` or the server explicitly rejects the refresh authorization. `authorized: false` alone can mean the agent cannot read the macOS Keychain, not that a new login is needed. Callers that have no TTY and cannot wait for browser approval may use `jd-drama auth login --no-wait`: it saves the pending request before printing the verification URL and exits immediately; after browser approval, call `jd-drama --json auth status` or `jd-drama --json release-check` to complete the exchange. When `pendingAuthorization` is true, respect `retryAfterSeconds` and do not start another login.
 5. Run `jd-drama --json release-check` before live work and proceed only when `data.ok` is true.
@@ -111,6 +111,41 @@ jd-drama --json script restore-version <projectId> --episode-no 1 --version-id <
 
 `update-episode` replaces the full official title and content and creates a version snapshot. `verify-episode` stages the same full edit and runs the Agent's `manual_verify` flow without directly saving it. These commands are available while the project remains in the script-outline stage. Prefer `--content-file` for long scripts. Restoring a version also creates a new revision. None of these actions automatically regenerates outline, assets, storyboards, or videos; inspect downstream content before continuing.
 
+## Bind a recording as a role voice
+
+Use for “把这段录音绑定给小林，只参考音色，台词按分镜来”. Prefer `assets bind-voice` over per-segment audio for a recurring speaker. Check that the local `--help` lists it.
+
+1. Resolve the project and role from context. Use `assets roles` (page through `data.items[].role`) and `assets role` (`data.primaryAppearanceId`, `data.appearanceTree` and children). Match the actual appearance IDs in the intended shots via `video preview-payload` → `data.taskDraft.roleReferences`. For an unambiguous single appearance, proceed with the user's instruction. For multiple looks, follow the specified scope. Clarify only unresolved projects, names or variants. Binding affects future generation wherever that appearance is used in this project.
+2. Use clean single-speaker MP3/WAV, up to 15 seconds and 15 MB. Requires ffprobe. Convert phone recordings such as M4A locally with FFmpeg to a new WAV if needed. For longer samples, select a clean excerpt from the intended speaker, report its time range and preserve the original. Resolve an uncertain speaker before binding.
+3. Preview once. Check `data.target` (project, role, appearance, current voice) and `data.audioDurationSeconds`. For an authorized binding, repeat the same command replacing `--dry-run` with `--confirm --expected-fingerprint <data.fingerprint>`. A stale preview requires a fresh read. If only upload succeeded, read the appearance before retrying. Reuse the uploaded URL when still appropriate.
+
+```bash
+jd-drama --json assets roles <projectId> --page 1 --limit 50
+jd-drama --json assets role <projectId> --role-id <roleId>
+jd-drama --json assets bind-voice <projectId> --appearance-id <appearanceId> --file ./voice.wav --dry-run
+jd-drama --json assets appearance <projectId> --appearance-id <appearanceId>
+jd-drama --json video preview-payload <segmentId>
+```
+
+4. Verify `data.appearance.voiceSourceType` is `audio` and `voiceRefAudioUrl` matches the returned sample. Other appearances have independent settings. For each additional intended appearance of the same role, reuse the URL with `assets update-appearance <projectId> --appearance-id <id> --voice-source-type audio --voice-ref-audio-url <url> --dry-run`, check its existing voice and follow normal write approval.
+5. Keep each shot's dialogue, duration and tags intact. Never transcribe the recording into dialogue, append an `<audio>` tag, replace a soundtrack or start generation as part of binding. For newly written shots, identify the speaking appearance with its resolved `<role>` tag and keep its scripted lines. Before generating, verify each intended shot's `taskDraft.audioReferences` by `appearanceId`, `voiceRefAudioUrl` and `audioNo`. Check `referenceAudios[audioNo - 1]`, the role's matching `【音频N】` and the original dialogue in `promptText`. On a missing reference check the role tag and avatar or persona mapping. If no shots exist yet, report the saved binding and defer shot checks. Apply the combined reference limits below. Voice similarity and verbatim delivery depend on the generation model.
+
+## Storyboard Reference Audio
+
+For reference audio during generation, check `jd-drama --help` for both commands below. The general materials library and `video replace-audio` serve different workflows.
+
+1. Check `jd-drama --json storyboard materials <projectId> --episode-id <episodeId>` for an existing audio asset. Reuse its exact name or upload a new MP3/WAV (ffprobe required, 2–30 seconds, at most 15 MB).
+2. Preview each needed write separately. After authorization, repeat that command with `--confirm --expected-fingerprint <data.fingerprint>` in place of `--dry-run`. Finish the upload before previewing the reference. On conflicts, re-read and review before retrying.
+
+```bash
+jd-drama --json storyboard upload-audio <projectId> --episode-id <episodeId> --file ./voice.wav --name "旁白" --dry-run
+jd-drama --json storyboard reference-audio <projectId> --episode-id <episodeId> --segment-id <segmentId> --name "旁白" --dry-run
+jd-drama --json video preview-payload <segmentId>
+```
+
+3. Reference once per requested segment. This preserves text and duration and appends `<audio>旁白</audio>` only if absent. For a specific line, place that tag beside the dialogue in the complete segment text instead. Keep other tags intact. The editor displays `@音频(旁白)`.
+4. Before generating, verify the asset URL in `data.taskDraft.referenceAudios` and its matching 1-based `【音频N】` in `data.taskDraft.promptText`. Stop on a missing or ambiguous reference. Check the selected model separately. Count up to 3 distinct reference URLs including role voices and original audio, totaling at most 30 seconds for Seedance 2.5 or 15 seconds otherwise. Generate only when requested, following the usual video preview and approval steps.
+
 ## Storyboard And Video
 
 ```bash
@@ -158,7 +193,29 @@ jd-drama --json assets regenerate-appearance <projectId> --appearance-id <appear
 - Review refresh and verification polling use POST, so `personas refresh/wait/real-poll/real-wait` require normal preview and approval. Uploading a portrait does not mean its review passed. Check the latest status before binding. Persona list filters apply to at most 500 server-returned records; `truncated: true` means incomplete results.
 - Existing asset edits support voice source/description/reference audio, up to nine reference images, and clearing fields with `""` or reference arrays with `[]`. Each `assets regenerate-*` accepts optional `--model-code`; regeneration may charge credits. Editing a description alone does not regenerate an image or video.
 - `tasks list/get/wait/cancel` use general image/video task IDs, not short-drama task IDs. For short-drama progress, continue using the asset/storyboard/video commands. `wait` is bounded (default 60 seconds, max 600); `done` means a terminal state, not successful generation. Inspect `latest.status`/`standardStatus`; `timedOut` is not a provider failure. Never automatically resubmit on timeout, unknown status or cancel request. Cancellation and refund outcomes are determined by the server.
-- Model configuration prices are not a final video quote. The existing asset/image estimate commands do not estimate every video model. Full video preflight/quoting, templates, publishing, pre-publication checks and performance reporting are not added in this batch.
+- Model configuration prices are not a final video quote. The existing asset/image estimate commands do not estimate every video model.
+
+## Publish Videos To External Accounts
+
+Check for `publish create` in `--help` or `publish.create` in MCP capabilities. Never use raw requests as a fallback. Creating, composing, uploading a cut or delivering a video does **not** authorize a public post. Clarify “发布版本” vs external posting when ambiguous.
+
+1. Check `auth status`. Default grants do not include publishing. Reads need `publish:read`; posting also needs `publish:write`. After consent only, request the union of still-needed scopes and these scopes through browser login. Do not log out or automatically request all. Bind or renew platform accounts in JianDan or the publishing assistant, never by asking for credentials.
+2. Run `publish accounts`. Select exact active IDs by platform and nickname (not openId). Resolve ambiguous users explicitly. Older servers without `assistPublishMode` support only immediate posts to Douyin, Kuaishou and Bilibili. Never replace a requested schedule with an immediate post. For drama use `cuts list` and pin an active cut ID. For chat use the conversation ID as projectId and video task ID as episodeId. For local video use `publish assets` or preview a separate `publish upload --file ...` (MP4/MOV ≤500 MB, ≤15 min). Upload is not posting.
+3. Kuaishou and Bilibili require a cover. Preview `publish extract-cover` with the same source, then confirm and check coverUrl/failureReason before creating. For Bilibili select biliTid from `publish bilibili-types <socialAccountId>`. Use immediate or schedule (offset or Z; 3 hours to 14 days ahead). Douyin QR is immediate only. Video accounts (weixin_channels), Xiaohongshu and Douyin web accounts require a ready publishing assistant session.
+
+```bash
+jd-drama --json publish accounts
+jd-drama --json cuts list "$PROJECT" --episode-id "$EPISODE"
+jd-drama --json publish create --project-id "$PROJECT" --episode-id "$EPISODE" --cut-id "$CUT" --platform douyin --social-account-id "$ACCOUNT" --title "一杯咖啡的反转" --publish-mode immediate --dry-run
+jd-drama --json publish create --source-type local_upload --asset-id "$ASSET" --targets-json '[{"platform":"weixin_channels","socialAccountId":"<id1>"},{"platform":"xiaohongshu","socialAccountId":"<id2>"}]' --title "一杯咖啡的反转" --publish-mode schedule --schedule-at "$ISO_TIME" --dry-run
+jd-drama --json publish list --status in_progress
+jd-drama --json publish wait "$JOB" --timeout 60
+jd-drama --json publish stats "$JOB"
+jd-drama --json publish analytics --platform douyin --from "$FROM" --to "$TO"
+```
+
+4. Show the source/version, each platform, account nickname and ID, public title, description, cover, category/tags, and exact time with zone. Get explicit approval for every target. Replace `--dry-run` with `--confirm --expected-fingerprint <data.fingerprint>` for create and upload; keep all other arguments unchanged. MCP uses `publish.create` with camelCase params and `targets` as an array. The preview token pins the fingerprint; never invent or reuse an approval.
+5. Check each returned ID with `publish get` or `publish wait`. Only `published` is live. `awaiting_user`: ask the user to open the pending video on 剪单 → 账号运营 and scan in Douyin before expiry. Keep schemaUrl private; never send it to a QR website. `scheduled` and `reviewing` are handoffs, not successes. Never replay a batch after partial success, timeout or an uncertain response; reconcile `publish list` first. Preview and approve any new submission separately. Use `publish summary` or `stats` for saved metrics; `refresh-stats` contacts the platform and requires preview/approval.
 
 ## Video Remake, Adaptation And Episode Cuts (1.0.0-beta.10)
 
@@ -172,8 +229,9 @@ jd-drama --json remake analyze <taskId> --copyright-confirmed --max-credits <cap
 jd-drama --json remake wait <taskId> --timeout 300
 jd-drama --json remake-adapt sessions <projectId> --episode-id <episodeId>
 jd-drama --json remake-adapt session <projectId> --episode-id <episodeId> --session-id <sessionId>
+jd-drama --json remake-adapt chat-quote <projectId> --episode-id <episodeId> --session-id <sessionId> --message "把产品换成我们的保温杯"
 jd-drama --json remake-adapt chat <projectId> --episode-id <episodeId> --session-id <sessionId> --message "把产品换成我们的保温杯" --dry-run
-jd-drama --json remake-adapt quote <projectId> --model-code <videoModel> --resolution 720p
+jd-drama --json remake-adapt plan-quote <projectId> --plan-id <planId> --model-code <videoModel> --resolution 720p
 jd-drama --json remake-adapt execute <projectId> --plan-id <planId> --model-code <videoModel> --resolution 720p --dry-run
 jd-drama --json remake-adapt versions <projectId>
 jd-drama --json cuts list <projectId> --episode-id <episodeId>
@@ -184,7 +242,10 @@ jd-drama --json cuts upload <projectId> --episode-id <episodeId> --file ./final.
 - After a successful parse the server creates the project, episodes, original-clip assets and storyboard segments by itself. If project creation fails, offer `remake retry` to resume from the failed step without paying for analysis again.
 - For deletion, read `remake get <taskId>` and check `deletionMode`. Stop on `blocked` or missing. Preview `remake delete <taskId> --mode record|source --dry-run` with ONE explicit mode: record removes history but keeps the original; source removes the original too. Show that consequence; confirm using the same task and mode only after approval. If scope changes or the server returns 409, stop and ask again. Never substitute source for record.
 - For multi-episode work, resolve the user's episode first. Read its sessions, let the user select the conversation when ambiguous, then read its detail. Continue with the same project, episode and session IDs. An explicitly new chat takes the episode ID without a session ID. Never fall back to episode 1, open a new chat or retry a paid turn on error. Pipeline `resume` does not resume a conversation.
-- `remake-adapt chat` proposes a plan and never changes the project; it may consume credits. Before `execute`, show the plan summary, script/asset/segment changes, `estimate` and the `quote` unit prices. Execution snapshots a version, rewrites the project, then generates images and changed segment videos. Assets whose `imageSource` is `upload` need an `imageUrl` you already uploaded; `brand` needs a `brandProductId`. Re-executing the same plan returns the same version. Use `versions` for pipeline progress, `resume` after a pipeline failure, and `switch-version` to go back to the original or an earlier adaptation.
+- Before each adaptation message use `remake-adapt chat-quote`. Show the account, estimate and per-message limit. Only after consent, send the same message and options with `chat --quote-key <key> --confirm`. A response may incur charges even when interrupted.
+- Show the proposal and run `remake-adapt plan-quote` with the exact assets, model and resolution. Review every image and segment, balance, total and expiry before `execute --quote-key <key> --confirm`. Optional `--segment-nos 1,3` limits automatic video jobs only. The whole plan and all image changes still apply. Original start frame and audio are disabled by default.
+- After an uncertain execution use `remake-adapt plan-result --plan-id <id>`. Use `versions` to follow progress. Re-price remaining work with `resume-quote` before `resume --quote-key <key> --confirm`. Switch back with `switch-version`. Never substitute the old `quote` unit prices for a confirmed quote.
+- Workspace only: if `--help` lists it, preview `remake-adapt rename-version <projectId> --version-id <id> --label "新名称" --expected-label "原名称" --dry-run`. The expected value is the exact `versions` label (including spaces or an empty string). Confirm only after approval of both names. On 409, refresh and ask again. Never use `switch-version` to rename.
 - `cuts upload` (mp4/mov up to 500MB, 15 minutes) makes the offline edit the published version of that episode immediately. Archiving the current cut makes the newest active cut current. Confirm before both.
 
 ## Drafts, Audio, Depersonify And Persona Library (1.0.0-beta.11)

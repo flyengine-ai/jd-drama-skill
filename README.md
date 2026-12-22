@@ -6,9 +6,9 @@ Official Agent Skill for the JianDan AI marketing short-drama platform. It teach
 
 ## Status
 
-- Skill version: `1.0.0-beta.11`
-- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.11` or later
-- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.8` (optional)
+- Skill version: `1.0.0-beta.12`
+- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.12` or later
+- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.9` (optional)
 - Service: [jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - Stage: public beta
 
@@ -16,6 +16,9 @@ The public beta connects to production user data and real quotas. All write oper
 
 ## Capabilities
 
+- Bind a voice sample to a character appearance, add episode audio references to individual shots, or rename an adaptation version. Audio uploads require FFmpeg's `ffprobe`.
+- List creator accounts, publish a specific video version to selected platforms, and track publication and playback data. Uploading a cut never posts it externally.
+- Reads need `publish:read`. Posting also requires `publish:write`, an approved preview of each target and the preview fingerprint. Schedules require a compatible backend and channel. Never post immediately instead.
 - Recover an episode conversation with `remake-adapt sessions/session`; continue with the same episode and session IDs. Preview deletion with explicit `record` (keep original) or `source` (delete original too).
 
 - Discover and inspect short-drama projects, brands, and material libraries.

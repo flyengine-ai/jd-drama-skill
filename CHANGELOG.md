@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.12
+
+- Match the Skill bundled in CLI 1.0.0-beta.12 and pair with MCP 0.1.0-beta.9.
+- Add role voice binding, episode audio uploads and references, and adaptation version renaming.
+- Add external posting, cover extraction, publication status and analytics. Require separate permissions and an exact preview before posting.
+- Keep legacy channels immediate-only. A schedule must never be downgraded to an immediate submission.
+
 ## 1.0.0-beta.11
 
 - Require CLI 1.0.0-beta.11; pair with MCP 0.1.0-beta.8.
