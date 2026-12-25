@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta.17
+
+- Match the Skill bundled in CLI 1.0.0-beta.17 and pair with MCP 0.1.0-beta.12.
+- Add marketing conversations, direct image and video generation, site skills, presenter videos and product launches.
+- Add blank short dramas and manual asset entry for verified free-create projects. Script projects still require system extraction and parsing.
+- Preview actual per-shot references, sound, draft settings and prices. Bind submission to the approved quote and check the original request after a timeout.
+- Require the matching backend. Older unquoted segment submissions are not a fallback.
+
 ## 1.0.0-beta.12
 
 - Match the Skill bundled in CLI 1.0.0-beta.12 and pair with MCP 0.1.0-beta.9.

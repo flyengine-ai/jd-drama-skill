@@ -1,35 +1,31 @@
 # JianDan Short-Drama Skill
 
-Official Agent Skill for the JianDan AI marketing short-drama platform. It teaches Codex, OpenClaw, TRAE, and other compatible agents how to operate short-drama projects safely through the `jd-drama` CLI.
+Official [JianDan](https://jiandan.flyengine.cn/) Skill for Codex, OpenClaw, TRAE and other compatible agents. Use `jd-drama` to develop a marketing idea, create a standalone image or video, or produce a short drama shot by shot.
 
 [中文说明](./README.zh-CN.md)
 
 ## Status
 
-- Skill version: `1.0.0-beta.12`
-- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.12` or later
-- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.9` (optional)
+- Skill version: [1.0.0-beta.17](https://github.com/flyengine-ai/jd-drama-skill/releases/tag/v1.0.0-beta.17)
+- Required CLI: `@flyengine/jd-drama-cli@1.0.0-beta.17` or later
+- Matching MCP: `@flyengine/jd-drama-mcp@0.1.0-beta.12` (optional)
 - Service: [jiandan.flyengine.cn](https://jiandan.flyengine.cn/)
 - Stage: public beta
 
-The public beta connects to production user data and real quotas. All write operations must be previewed with `--dry-run` and explicitly approved with `--confirm`.
+The CLI defaults to production and uses real credits. Preview each write with `--dry-run` and obtain approval before using `--confirm`. New commands require a matching backend. If a route is unavailable, stop; do not fall back to unquoted generation or raw API calls.
 
-## Capabilities
+## Choose a workflow
 
-- Bind a voice sample to a character appearance, add episode audio references to individual shots, or rename an adaptation version. Audio uploads require FFmpeg's `ffprobe`.
-- List creator accounts, publish a specific video version to selected platforms, and track publication and playback data. Uploading a cut never posts it externally.
-- Reads need `publish:read`. Posting also requires `publish:write`, an approved preview of each target and the preview fingerprint. Schedules require a compatible backend and channel. Never post immediately instead.
-- Recover an episode conversation with `remake-adapt sessions/session`; continue with the same episode and session IDs. Preview deletion with explicit `record` (keep original) or `source` (delete original too).
+| Goal | Start here |
+| --- | --- |
+| Develop a campaign | Use `chat` to discuss a brief, review copy and resume a conversation. A suggested prompt is not a generation order. |
+| Make a standalone image or video | Use `image quote` or `video quote`, then preview the matching `create` command with the quote ID. No drama project is needed. |
+| Run a JianDan site skill | Use `creative list` and `creative info` to inspect current options. Use `spoken` for presenter videos and `launch` for product launches. |
+| Build a short drama | Start with `free-create` for a blank project, `ai-script` for an idea, `imports` for a script, or `remake` for an authorized reference video. |
+| Produce an episode | Edit scripts and assets, bind voices, configure Seedance storyboards, inspect references and quote shots. Use `ffprobe` for audio uploads. |
+| Deliver and publish | Manage episode cuts separately from external posting. Review the exact account, cut, content and schedule before using `publish`. |
 
-- Discover and inspect short-drama projects, brands, and material libraries.
-- Create projects from an AI idea or an uploaded script.
-- Read, replace, verify, version, and restore official script episodes.
-- Extract and parse assets through the system for uploaded, AI-generated, and secondary-created scripts; edit and regenerate existing parsed assets.
-- Generate, inspect, optimize, and update storyboard segments, including Seedance 2.5 configuration.
-- Generate and inspect video tasks; attach a local video to a storyboard segment.
-- Diagnose failed tasks and produce recovery plans.
-- Manage portraits (personas), discover models, read credits and general image/video tasks with optional permissions.
-- Remake a reference video into an editable project, adapt it with the adaptation assistant, switch versions, and upload offline episode cuts.
+Use `projects`, `brands`, `materials`, `personas`, `models` and `credits` to inspect available resources. Request only the permissions needed for the chosen workflow.
 
 ## Install
 
@@ -59,11 +55,15 @@ jd-drama --json skill install --target trae --scope project --project-dir . --co
 jd-drama --json skill doctor --target workbuddy
 ```
 
-The same `SKILL.md` can also be installed directly from this repository using the target agent's GitHub skill installation workflow.
+For a manual install, use the root [SKILL.md](./SKILL.md) or the [release ZIP](https://github.com/flyengine-ai/jd-drama-skill/releases/download/v1.0.0-beta.17/jd-drama-skill-v1.0.0-beta.17.zip). The ZIP contains a single `jd-drama/` directory and does not include the CLI.
+
+**Upgrading:** Updating the CLI alone does not replace an installed Skill. Run `jd-drama --json skill doctor --target codex` for Codex, or use your agent's target. If files differ, review the installation preview and back up any local edits before adding `--force` to a confirmed install. For WorkBuddy follow the harness instructions instead.
 
 ## Authorize
 
 ```bash
+jd-drama --json doctor
+# Only if auth.browserAuthorization.needsLogin is true:
 jd-drama auth login
 jd-drama --json release-check
 ```
@@ -105,6 +105,31 @@ jd-drama --json ai-script create \
   --dry-run
 ```
 
+### Blank projects and quoted video
+
+A blank project skips script parsing. The first two commands list available options and preview a new project. The video example is a separate preview for an existing shot. Replace the IDs and select a model that supports the requested draft resolution.
+
+```bash
+jd-drama --json free-create options
+jd-drama --json free-create create --name "Morning Coffee" --aspect-ratio-code 9:16 --dry-run
+
+jd-drama --json video generate PROJECT_ID --episode-id EPISODE_ID \
+  --segment-ids SEGMENT_ID --model-code MODEL_CODE --resolution 480p \
+  --draft --audio false --dry-run
+```
+
+1. Use the project owner's account with `drama:read` and `drama:write`. A signed-in preview returns `data.quote`. For a quote alone, use `video segment-quote` with the same options but no write flag. This is different from standalone `video quote`.
+2. Compare `linkedAssets` (episode candidates) with each shot's actual references, image slots and blockers. Fix missing images and unresolved tags. Only use `--allow-text-only` if the user accepts appearance drift. To request silence, keep `--audio false` on both calls and remove conflicting audio references.
+3. Review the model, duration, resolution, draft mode, sound, references and total credits. A blocked or offline preview cannot be submitted. After approval replace `--dry-run` with `--confirm --quote-key APPROVED_QUOTE_KEY`, using the exact `data.quote.quoteKey`. This checks for changes rather than reserving credits. Changes require a fresh preview and approval.
+4. If submission times out, check each shot with the original key before considering a retry:
+
+```bash
+jd-drama --json video segment-status PROJECT_ID --episode-id EPISODE_ID \
+  --segment-id SEGMENT_ID --quote-key ORIGINAL_QUOTE_KEY
+```
+
+With MCP, read `video.segment-quote` or preview `video.generate`. Execute only the approved one-use token. Use `video.segment-status` to recover a receipt.
+
 ### Project Aspect Ratio
 
 Use `--aspect-ratio-code` in CLI commands, or `aspectRatioCode` in MCP parameters:
@@ -127,8 +152,8 @@ CLI `1.0.0-beta.10` adds `remake`, `remake-adapt` and `cuts`. Parsing a remake v
 - Do not expose passwords, authorization codes, local configuration files, or tokens.
 - Do not test destructive commands against valuable production projects.
 - Brand association is available only during initial project creation.
-- Asset records must be created by system extraction and parsing, never manually or through direct API calls. Wait for extraction to succeed before deep parsing, and for parsing to succeed before image generation. Deep parsing may consume credits.
-- Upgrade every local CLI/MCP client. The matching backend update blocks manual creation from older clients only after that backend is deployed.
+- For script-based projects, use system extraction and parsing. Wait for each step to succeed before generating images. Parsing can consume credits. Only verified `free_create` projects support manual asset entry with `free-create` commands.
+- Generating or attaching a video does not grant permission to post it. External posting requires separate approval and `publish:write`. Never silently replace scheduled posting with immediate posting.
 
 Read [SKILL.md](./SKILL.md) for the full agent workflow.
 
